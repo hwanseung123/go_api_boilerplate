@@ -8,4 +8,6 @@
 test
 curl -i -s http://127.0.0.1/ | head -n 10
 
+test
+cd /var/log/nginx/ip_test.log
 

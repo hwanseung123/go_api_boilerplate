@@ -15,8 +15,15 @@ is_valid_target() {
 }
 
 cmd="${1:-}"
+pattern='[[:space:]]+;'
 
 echo "$cmd"
+
+if [[ ! "$cmd" =~ "$pattern" ]]; then
+   echo "[Not found] space + ;"
+   exit 1
+fi
+
 
 case "$cmd" in
   add)
