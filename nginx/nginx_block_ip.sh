@@ -11,25 +11,22 @@ touch "$STATE_FILE"
 
 is_valid_target() {
    local target="$1"
+   echo "$target"
    [[ "$target" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$ ]]
 }
 
 cmd="${1:-}"
-pattern='[[:space:]]+;'
+ip="${2:-}"
 
-echo "$cmd"
+echo "$ip"
 
-if [[ ! "$cmd" =~ "$pattern" ]]; then
-   echo "[Not found] space + ;"
-   exit 1
-fi
-
+pattern='[[:space:]]'
 
 case "$cmd" in
   add)
      ip="${2:-}"
      is_valid_target "$ip" || { echo "blocklist IP/CIDR: $ip"; exit 1; }
-     echo "$ip" >> "$STATE_FILE"
+     echo "$ip 1;" >> "$STATE_FILE"
      ;;
   list)
      # ip =""
