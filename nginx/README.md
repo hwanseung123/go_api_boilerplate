@@ -20,3 +20,7 @@ Also , redirect incoming HTTP traffic to HTTPS using a 301 status
 4. ssl_prefer_server_ciphers off; 
 => The Mozilla SSL configuration Generator, widely regarded as a standard for web server
 TLS configuration, also adopts *off* default 
+
+Note: When using ssl_prefer_server_ciphers off; the server's ssl_chiphers
+list must contain only secure encryption algorithms
+because if weak ciphers are mixed into the list, the client could potentially choose them.
