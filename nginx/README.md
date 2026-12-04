@@ -5,3 +5,15 @@ Prevent backup files, test configurations, and sensitive files
 in /etc/nginx from being exposed to the container, and mount them as
 read-only :ro to avoid accidental modifications
 
+2. Use separate Docker networks for Nginx and the db to isolate internal traffic
+go
+ -> app-network 
+nginx 
+ -> app-network
+postrsql
+ -> db-network
+
+
+3. Before switching to HTTPS, issue a certificate from a CA and mount it into Nginx,
+Also , redirect incoming HTTP traffic to HTTPS using a 301 status
+
