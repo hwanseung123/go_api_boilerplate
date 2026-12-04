@@ -17,3 +17,6 @@ postrsql
 3. Before switching to HTTPS, issue a certificate from a CA and mount it into Nginx,
 Also , redirect incoming HTTP traffic to HTTPS using a 301 status
 
+4. ssl_prefer_server_ciphers off; 
+=> The Mozilla SSL configuration Generator, widely regarded as a standard for web server
+TLS configuration, also adopts *off* default 
