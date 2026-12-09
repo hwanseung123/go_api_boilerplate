@@ -45,7 +45,7 @@ reload:
 	fi
 
 	@# go build & run
-	go build -o $(BUILD_DIR)/$(APP_NAME) $(MAIN_FILE) $(ALERT_FILE)
+	go build -o $(BUILD_DIR)/$(APP_NAME) $(MAIN_FILE)
 
 	@# Separte => standard output , session signal , turmainl (tuermain parent process , go server child process (standart output, session sginal)
 	@#  (nohub ~) => Bundle them and execute (./server , app.log , pid_file)

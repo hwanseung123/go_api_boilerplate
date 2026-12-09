@@ -22,18 +22,22 @@ type User struct {
 var db *sql.DB
 
 func initDB() {
-  conStr := os.Getenv("DATABASE_URL")
+  conStr := os.Getenv("DATABASE_URL2")
   if conStr == "" {
     log.Fatalf("DATABASE is empty")
   }
   var err error
   // sql.Open => This is essential for the code : modernc.org/sqlite
-  db, err = sql.Open("postgres",conStr)
+  db,err := sql.Open("postgres",conStr)
 
-  if err != nil || db.Ping() != nil {
+  if err != nil {
     log.Println("----------------- nil error ----------------")
-    panic(err.Error())
+    log.Fatalf("sql.Open : %v",err)
   }
+  if err = db.Ping(); err != nil {
+    log.Fatalf("Db connection (Ping): %v",err)
+  }
+  defer db.Close()
 }
 
 func main(){
@@ -45,7 +49,7 @@ func main(){
    })
    // "/insert" => route
    mux.HandleFunc("/insert",handlers.Insert(db))
-   log.Println("server 8080: starting")
+   log.Println("server starting")
    // "/delte" => route
    mux.HandleFunc("/delete",handlers.Delete(db))
    // "/get" => route
