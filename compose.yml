@@ -3,7 +3,7 @@ services:
     image: nginx:alpine
     container_name: nginx-proxy
     ports:
-      - "80:80"
+      - "81:80"
       - "443:443"
     tmpfs:
       - /var/cache/nginx:rw,noexec,nosuid,nodev,size=100m
