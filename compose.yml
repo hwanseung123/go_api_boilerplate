@@ -16,6 +16,25 @@ services:
       - app
     networks:
       - app-network
+  redis-a:
+    image: redis:alpine
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  redis-b:
+    image: redis:alpine
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   db:
     image: postgres:latest
     container_name: postrgre_db
@@ -49,6 +68,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis-a:
+        condition: service_healthy
+      redis-b:
+        condition: service_healthy
     networks:
       - app-network
       - db-network
@@ -61,3 +84,4 @@ networks:
     driver: bridge
   db-network:
     driver: bridge
+
