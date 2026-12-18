@@ -29,7 +29,7 @@ var db *sql.DB
 		Go 백엔드에서는 HTTP 요청 ( GET / get?key=user1 )로 구현
  	***
 	[Nginx]
-	│  HTTP (GET /get, POST /set)
+	│  HTTP (GET /get)
    	▼
 	[Go HTTP handler]
 	├─ 1. Router (key -> target Redis node)

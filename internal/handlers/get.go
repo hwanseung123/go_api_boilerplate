@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"hash/fnv"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -25,8 +27,9 @@ type Gateway struct {
 
 func NewGateway(addrs []string, db *sql.DB) *Gateway {
 	keyvalues := make(map[string]*redis.Client, len(addrs))
+
 	for _, addr := range addrs {
-		// reids-a,redis-b
+		addr = strings.TrimSpace(addr)
 		keyvalues[addr] = redis.NewClient(&redis.Options{Addr: addr})
 	}
 	return &Gateway{
@@ -47,6 +50,7 @@ func (c *Gateway) HandleGet(w http.ResponseWriter, r *http.Request) {
 	key := r.URL.Query().Get("key")
 	if key == "" {
 		http.Error(w, "key error", http.StatusBadRequest)
+		return
 	}
 	rdb := c.shardClient(key)
 	// 1. Redis 조회
@@ -66,18 +70,17 @@ func (c *Gateway) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, err := json.Marshal(users)
+
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	// 3. Redis에 캐싱 (TTL 1분)
-	// => 코드 수정해야함
-	// if err := rdb.Set(r.Context(), key, string(raw), 1*time.Minute).Err(); err != nil {
-	// 	log.Printf("cache set failed addr=%s key=%s: %v", rdb.Options().Addr, key, err)
-	// }
+	// 3. redis cache
+	if err := rdb.Set(r.Context(), key, raw, 1*time.Minute).Err(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(raw)
 }
 
 // db
