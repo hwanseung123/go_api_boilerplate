@@ -1,18 +1,25 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"gin-app/app/src/myredis"
 	"gin-app/internal/handlers"
 	"log"
 	"net/http"
+
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	_ "github.com/gin-gonic/gin"
 	_ "github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	_ "github.com/lib/pq"
+	"github.com/redis/go-redis/v9"
 )
 
 type User struct {
@@ -22,43 +29,31 @@ type User struct {
 
 var db *sql.DB
 
-// 1. Nginx -> Go : L7계층
-// 2. GO -> Redis : 일반 HTTP가 아니라 Redis 전용 프로토콜 6379로 통신
-/*
-	r***
-		Go 백엔드에서는 HTTP 요청 ( GET / get?key=user1 )로 구현
- 	***
-	[Nginx]
-	│  HTTP (GET /get)
-   	▼
-	[Go HTTP handler]
-	├─ 1. Router (key -> target Redis node)
-	├─ 2. Parse & Validate (key, value)
-	├─ 3. Command Builder (HTTP -> GET / SET)
-		  │
-          ▼
-	[Target Redis Node (:6379)]
-
-	// docker exec -it <container_id> redis-cli TTL test1 => redis 캐싱 조회
-*/
-
 func initDB() (*sql.DB, error) {
 	conStr := os.Getenv("DATABASE_URL")
 	if conStr == "" {
 		log.Fatalf("DATABASE is empty")
 	}
-	// sql.Open => This is essential for the code : modernc.org/sqlite
 	db, err := sql.Open("postgres", conStr)
 	if err != nil {
 		log.Println("----------------- nil error ----------------")
 		log.Fatalf("sql.Open : %v", err)
 	}
-
 	if err = db.Ping(); err != nil {
 		log.Fatalf("Db connection (Ping): %v", err)
 	}
-
 	return db, nil
+}
+
+func newRedisClinet(addrs []string) redis.UniversalClient {
+	if len(addrs) > 1 {
+		return redis.NewClusterClient(&redis.ClusterOptions{
+			Addrs: addrs,
+		})
+	}
+	return redis.NewClient(&redis.Options{
+		Addr: addrs[0],
+	})
 }
 
 func main() {
@@ -77,7 +72,37 @@ func main() {
 		"redis-b:6379",
 	}
 
+	rdb := newRedisClinet(addrs)
+	defer rdb.Close()
+
+	// 좀비 고루틴 redis 부하
+	// => ScanKeySafely가 session:*키를 스캔하는 도중에 서버 종료 요쳥 (SIGINT,SIGTERM)
+	// ctx가 자동으로 취소되지 않으면 Redis에 계속 SCAN명령을 날림
+	// 계속 스캔해서 cpu 잡아먹기전에 취소
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 	cw := handlers.NewGateway(addrs, db)
+
+	// 서버 구동과 함께 백그라운드에서 1회 스캔 실행
+	// 1. main 고루틴 (HTTP서버를 띄우기 전에) -> 백그라운드에서 스캔 고루틴을 통해서 분기시켜서 실행
+	// 2. 이후 들어오는 http 요청마다 요청별 고루틴을 추가해서 GMP 스케줄러 위에서 동시에 동작
+	go func() {
+		cfg := myredis.ScanConfig{
+			Pattern:       "session:*",
+			Count:         500,
+			CallPerSec:    20,
+			Burst:         5,
+			StepTimeout:   2 * time.Second,
+			MaxEmptySteps: 1000,
+		}
+		err := myredis.ScanKeysSafely(ctx, rdb, cfg, func(ctx context.Context, key string) error {
+			log.Printf("scanned key: %s", key)
+			return nil
+		})
+		if err != nil && ctx.Err() == nil {
+			log.Printf("background scan error: %v", err)
+		}
+	}()
 
 	mux := http.NewServeMux()
 	// "/" => route

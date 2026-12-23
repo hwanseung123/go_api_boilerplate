@@ -24,3 +24,4 @@ TLS configuration, also adopts *off* default
 Note: When using ssl_prefer_server_ciphers off; the server's ssl_chiphers
 list must contain only secure encryption algorithms
 because if weak ciphers are mixed into the list, the client could potentially choose them.
+

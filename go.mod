@@ -7,6 +7,7 @@ require (
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/lib/pq v1.12.3
 	github.com/redis/go-redis/v9 v9.24.1
+	golang.org/x/time v0.16.0
 	gopkg.in/mail.v2 v2.3.1
 	gorm.io/gorm v1.31.2
 )

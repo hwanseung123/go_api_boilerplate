@@ -48,10 +48,6 @@ func (c *Gateway) shardClient(key string) *redis.Client {
 
 func (c *Gateway) HandleGet(w http.ResponseWriter, r *http.Request) {
 	key := r.URL.Query().Get("key")
-	if key == "" {
-		http.Error(w, "key error", http.StatusBadRequest)
-		return
-	}
 	rdb := c.shardClient(key)
 	// 1. Redis 조회
 	val, err := rdb.Get(r.Context(), key).Result()
@@ -71,6 +67,8 @@ func (c *Gateway) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := json.Marshal(users)
 
+	fmt.Print(string(raw))
+
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -81,6 +79,8 @@ func (c *Gateway) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(raw)
 }
 
 // db
@@ -94,7 +94,6 @@ func (c *Gateway) fetchUser(ctx context.Context) ([]UserGetRequest, error) {
 		panic(err)
 	}
 	defer resp.Close()
-
 	var users []UserGetRequest
 	for resp.Next() {
 		var u UserGetRequest
@@ -103,11 +102,9 @@ func (c *Gateway) fetchUser(ctx context.Context) ([]UserGetRequest, error) {
 		}
 		users = append(users, u)
 	}
-
 	for index, user := range users {
 		fmt.Printf("Index: %d , Id: %d , Name: %s\n", index, user.Id, user.Name)
 	}
-
 	return users, nil
 }
 

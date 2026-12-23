@@ -76,6 +76,8 @@ services:
       - app-network
       - db-network
 
+
+
 volumes:
   postgres_data:
 
