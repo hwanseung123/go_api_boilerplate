@@ -13,6 +13,7 @@ MAIN_FILE := app/src/main.go
 ALERT_FILE := app/src/alert.go
 PID_FILE := server.pid
 
+
 build:
 	@echo "Building $(APP_NAME)..."
 	cd $(BUILD_DIR)
@@ -50,4 +51,3 @@ reload:
 	@# Separte => standard output , session signal , turmainl (tuermain parent process , go server child process (standart output, session sginal)
 	@#  (nohub ~) => Bundle them and execute (./server , app.log , pid_file)
 	(nohup sh -c "cd $(BUILD_DIR) && stdbuf -oL ./$(APP_NAME)" > app.log 2>&1 </dev/null & echo $$! > $(PID_FILE))
-
