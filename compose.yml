@@ -34,7 +34,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-
   db:
     image: postgres:latest
     container_name: postrgre_db
@@ -54,11 +53,30 @@ services:
       start_period: 10s
     networks:
      - db-network
+  seeder:
+    image: postgres:latest
+    # docker compose up -d 할때 seeder가 자동으로 돌지않게
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+     - path: /etc/myapp/env
+       required: true
+    volumes:
+     - ./:/work
+    working_dir: /work
+    # entrypoint: ["/bin/sh","-c"]
+    # Dockerfile안에있는 CMD,ENTRYPOINT는 스킵
+    # 안쓰게 되면 기존 potrsql sql entrypoint가 실행된다. 
+    command: ["sh", "-c", "chmod +x ./app/db/seed.sh && ./app/db/seed.sh"]
+    networks:
+      - db-network
   app:
     build:
       context: .
       dockerfile: app/Dockerfile
-    container_name: white_docker_go
+    container_name: dar_docker_go
     expose:
       - "8080"
     restart: always
@@ -75,8 +93,6 @@ services:
     networks:
       - app-network
       - db-network
-
-
 
 volumes:
   postgres_data:

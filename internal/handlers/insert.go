@@ -14,6 +14,11 @@ type UserRequest struct {
 	Name string `json:"name"`
 }
 
+type Product struct {
+	Id   int    `json:"id"`
+	Name string `json:"name"`
+}
+
 func Insert(db *sql.DB) http.HandlerFunc {
 	// DB Clouser pattern
 	insertUser := func(name string) error {
