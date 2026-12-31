@@ -1,6 +1,6 @@
 BEGIN;
 
-ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (name);
+ALTER TABLE users ADD CONSTRAINT users_name_unique UNIQUE (name);
 
 INSERT INTO users (name) VALUES 
     ('BBB'),
